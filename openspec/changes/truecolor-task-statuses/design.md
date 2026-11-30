@@ -81,13 +81,19 @@ Node's `process.stdout.getColorDepth()` reads the real terminal depth, so the
 module upgrades to level 3 when that value is at least 24 and none of the
 explicit overrides apply. It never overrides an explicit choice:
 
-- `NO_COLOR` set to a non-empty value forces level 0.
+- `NO_COLOR` set to a non-empty value forces level 0, and it short-circuits the
+  depth probe: calling `getColorDepth()` while `NO_COLOR` and `FORCE_COLOR` are
+  both set makes Node print "The 'NO_COLOR' env is ignored due to the
+  'FORCE_COLOR' env being set", a false warning when the formatter is in fact
+  honoring `NO_COLOR`.
 - `FORCE_COLOR` is respected because `getColorDepth()` returns the depth implied
   by a numeric `FORCE_COLOR` (for example `FORCE_COLOR=1` reports 4, so no
   upgrade happens), and a detected level of 3 short-circuits the condition.
 - `--color` / `--no-color` (and their plural forms) are detected in
   `process.argv` and suppress the upgrade, because chalk reads those flags when
-  it is constructed.
+  it is constructed. The scan stops at the first `--` terminator, matching
+  chalk's vendored `has-flag`: `node bin/tasks.js tasks.json -- --no-color` is
+  not an override, so the terminal still gets truecolor.
 
 The upgrade only applies when chalk detected a real color level between 1 and 2,
 so a plain non-TTY pipe still gets no color.
@@ -110,8 +116,13 @@ isolated:
   color.
 - `test/format.detection.test.js` runs the CLI in a util-linux `script`
   pseudo-TTY with `COLORTERM=24bit`, `TERM=xterm-256color`, and no color
-  overrides, and asserts the 24-bit escape. It skips when `script` is
-  unavailable or the platform is not Linux.
+  overrides, and asserts the 24-bit escape. The pty env carries only `PATH`,
+  `HOME`, and the terminal variables, so `NO_COLOR`, `FORCE_COLOR`, and `CI`
+  stay absent and the test isolates detection. The file also covers
+  `node bin/tasks.js tasks.json -- --no-color` (a flag after the terminator is
+  not an override) and `NO_COLOR=1 FORCE_COLOR=3` (exactly the two plain lines
+  with no Node warning). It skips when `script` is unavailable or the platform
+  is not Linux.
 
 The parent test process stays free of `NO_COLOR` and `FORCE_COLOR`, so Node's
 "both are set" warning never pollutes the test output.

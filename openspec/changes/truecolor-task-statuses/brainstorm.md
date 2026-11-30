@@ -6,8 +6,8 @@ The function keeps its current signature and line layout: the status is padded t
 five characters, followed by one space, then the title. `picocolors` is replaced
 by a maintained color library that can emit truecolor; no ANSI escapes are
 hand-rolled. The tests assert the exact RGB escape sequences when color is
-forced and plain text when `NO_COLOR` is set. The CLI's output is otherwise
-unchanged.
+forced and plain text when `NO_COLOR` is set to a non-empty value. The CLI's
+output is otherwise unchanged.
 
 ## Alternatives Considered
 
@@ -47,8 +47,9 @@ then defines a status-to-formatter map with `chalk.rgb(0x34, 0xd3, 0x99)`,
 cases. The status text is padded to five characters, styled, and followed by the
 unchanged single space and title. Tests exercise the exact escape sequences with
 color forced, a child-process `NO_COLOR` case for plain output plus its empty
-value parity, and a pseudo-TTY case for automatic 24-bit detection. `picocolors`
-is removed from `package.json` and the lockfile.
+value parity, and pseudo-TTY cases for automatic 24-bit detection, a color flag
+after `--`, and the `NO_COLOR` path staying warning-free. `picocolors` is
+removed from `package.json` and the lockfile.
 
 ## Key Decisions
 
@@ -59,9 +60,10 @@ is removed from `package.json` and the lockfile.
   #9ca3af → `rgb(156, 163, 175)`.
 - **API shape**: Keep `formatTask({ title, status })` and the existing
   `STATUS_STYLE` map shape so the line layout and callers do not change.
-- **Tests**: Force color for the RGB assertions and use `NO_COLOR` for the plain
-  text assertion, so the tests prove both the truecolor output and the
-  environment-driven off switch.
+- **Tests**: Force color for the RGB assertions, use a non-empty `NO_COLOR` for
+  the plain text assertion and an empty `NO_COLOR` for its parity case, and run
+  the CLI in a pseudo-TTY for detection. The tests prove the truecolor output,
+  the environment-driven off switch, and the automatic 24-bit upgrade.
 - **`NO_COLOR`**: chalk 6 does not read `NO_COLOR` (its vendored `supports-color`
   only handles `FORCE_COLOR`). `src/format.js` therefore constructs chalk with
   `level: 0` when `NO_COLOR` is set to a non-empty value, matching picocolors
@@ -72,17 +74,18 @@ is removed from `package.json` and the lockfile.
 
 - **chalk 6 and `NO_COLOR`**: inspecting chalk 6.0.1 showed it does not honor
   `NO_COLOR`, contrary to the initial assumption. Rather than change libraries,
-  `format.js` builds its own chalk instance at level 0 when `NO_COLOR` is
-  present. This is an assumption contradicted by the code with an obvious fix
-  inside scope.
+  `format.js` builds its own chalk instance at level 0 when `NO_COLOR` is set to
+  a non-empty (truthy) value. This is an assumption contradicted by the code
+  with an obvious fix inside scope.
 - **`COLORTERM=24bit` detection upgrade**: in a pseudo-TTY with
   `COLORTERM=24bit` and `TERM=xterm-256color`, chalk 6's vendored
   `supports-color` recognizes only `COLORTERM=truecolor`, so it selected level 2
   and `done` rendered as the 256-color `\u001b[38;5;79m`. Node's
   `process.stdout.getColorDepth()` reports 24, so `format.js` upgrades to level
-  3 only when that depth is at least 24 and no `NO_COLOR`, `FORCE_COLOR=3`, or
-  `--color` / `--no-color` override applies. A pseudo-TTY regression test covers
-  the unforced path.
+  3 only when that depth is at least 24 and no `NO_COLOR`, numeric
+  `FORCE_COLOR`, or color-flag override (before a `--` terminator) applies. A
+  pseudo-TTY regression test covers the unforced path, a flag after `--`, and
+  the warning-free `NO_COLOR` path.
 - **picocolors truthiness correction**: the earlier claim that a
   property-presence `NO_COLOR` check matched picocolors was wrong; picocolors
   1.1.1 uses `!!env.NO_COLOR`, so `NO_COLOR=""` keeps color. The check is now

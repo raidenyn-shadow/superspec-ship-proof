@@ -6,8 +6,16 @@ import { Chalk } from "chalk";
 // leaving NO_COLOR, FORCE_COLOR, and --color / --no-color untouched.
 const noColor = Boolean(process.env.NO_COLOR);
 const detected = new Chalk();
-const hasColorFlag = process.argv.some((argument) => /^--(?:no-)?colors?(?:=|$)/.test(argument));
+// Chalk's vendored has-flag stops at a `--` terminator, so the scan must too.
+const terminator = process.argv.indexOf("--");
+const colorArguments = terminator === -1 ? process.argv : process.argv.slice(0, terminator);
+const hasColorFlag = colorArguments.some((argument) =>
+  /^--(?:no-)?colors?(?:=|$)/.test(argument),
+);
+// Short-circuit on NO_COLOR: calling getColorDepth() while both NO_COLOR and
+// FORCE_COLOR are set makes Node print a warning that contradicts our output.
 const terminalIsTruecolor =
+  !noColor &&
   typeof process.stdout.getColorDepth === "function" &&
   process.stdout.getColorDepth() >= 24 &&
   detected.level > 0 &&
