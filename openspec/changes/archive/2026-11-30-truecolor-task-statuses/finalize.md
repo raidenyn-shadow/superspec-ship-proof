@@ -14,9 +14,9 @@
 
 - **Branch**: `feat/truecolor-policy`
 - **Base branch**: `main`
-- **Final state**: `pending`
-- **PR URL**: `pending`
-- **Archive**: `pending`
+- **Final state**: `pr-open`
+- **PR URL**: `https://github.com/raidenyn-shadow/superspec-ship-proof/pull/1`
+- **Archive**: `openspec/changes/archive/2026-11-30-truecolor-task-statuses/, specs synced: yes`
 
 ---
 
