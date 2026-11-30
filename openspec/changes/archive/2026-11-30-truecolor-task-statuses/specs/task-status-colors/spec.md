@@ -1,3 +1,8 @@
+## Purpose
+
+Define the color contract for formatted task lines: the five-character status column, its
+24-bit RGB palette, the fallback for unknown statuses, and how `NO_COLOR` overrides color.
+
 ## ADDED Requirements
 
 ### Requirement: Truecolor status palette
