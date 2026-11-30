@@ -7,19 +7,19 @@
 
 ## 2. Implement truecolor formatting
 
-- [ ] 2.1 Update `src/format.js` to style the padded status via `chalk.rgb()`, keeping
+- [x] 2.1 Update `src/format.js` to style the padded status via `chalk.rgb()`, keeping
   `formatTask({ title, status })` and the `${status.padEnd(5)} ${title}` layout.
-- [ ] 2.2 Color `done` `#34d399`, `open` `#fbbf24`, and every other status `#9ca3af`.
+- [x] 2.2 Color `done` `#34d399`, `open` `#fbbf24`, and every other status `#9ca3af`.
 - [ ] 2.3 Run `node bin/tasks.js` with `FORCE_COLOR=3` and confirm the RGB sequences, then
   with `NO_COLOR=1` and confirm plain text.
 
 ## 3. Tests
 
-- [ ] 3.1 Rewrite `test/format.test.js` to run `formatTask()` in a child process with
+- [x] 3.1 Rewrite `test/format.test.js` to run `formatTask()` in a child process with
   `FORCE_COLOR=3` and assert the exact RGB line for `done`, `open` and an unknown status.
-- [ ] 3.2 Add `NO_COLOR=1` cases asserting the exact plain line for each status, with no
+- [x] 3.2 Add `NO_COLOR=1` cases asserting the exact plain line for each status, with no
   ANSI escapes.
-- [ ] 3.3 Run `npm test` and confirm every test passes.
+- [x] 3.3 Run `npm test` and confirm every test passes.
 
 ## 4. Final validation
 
