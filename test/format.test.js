@@ -23,6 +23,7 @@ const cases = [
   ["done", { title: "write the proof", status: "done" }, "\u001b[38;2;52;211;153mdone \u001b[39m write the proof", "done  write the proof"],
   ["open", { title: "ship the proof", status: "open" }, "\u001b[38;2;251;191;36mopen \u001b[39m ship the proof", "open  ship the proof"],
   ["other", { title: "review the proof", status: "new" }, "\u001b[38;2;156;163;175mnew  \u001b[39m review the proof", "new   review the proof"],
+  ["inherited", { title: "guard the lookup", status: "__proto__" }, "\u001b[38;2;156;163;175m__proto__\u001b[39m guard the lookup", "__proto__ guard the lookup"],
 ];
 
 for (const [name, task, colored, plain] of cases) {
