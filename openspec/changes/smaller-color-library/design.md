@@ -88,10 +88,13 @@ and color flags when the default instance is constructed. It reads the
 environment at import time, like chalk, so the existing test isolation still
 applies.
 
-One edge case changes: ansis scans the whole argument list, so a `--no-color`
-after a `--` terminator now disables color, where chalk stopped at `--`. That
-behavior was a chalk workaround, not part of the approved output contract, and
-the test that pinned it is replaced with a `--no-color` case.
+One edge case changes: ansis scans the whole argument list and recognizes a
+narrower grammar than chalk, `--color`, `--no-color`, and
+`--color=true|always|false|never`. A color flag after a `--` terminator now
+counts, and the plural `--colors`/`--no-colors` and `--color=<level>` forms the
+previous scan accepted are no longer special-cased. That behavior was a chalk
+workaround, not part of the approved output contract, and the test that pinned
+it is replaced with a `--no-color` case.
 
 ### Keep the tests behavior-oriented
 
@@ -123,9 +126,13 @@ and test comments are updated so no current file claims chalk is the library.
 - **ansis lets FORCE_COLOR win over NO_COLOR** → Keep the explicit level-0
   instance and keep the existing child-process and pseudo-TTY tests that prove
   the precedence.
-- **ansis scans flags across `--`** → Document the behavior change in the
-  brainstorm's "Decided without you" and replace the chalk-specific regression
-  case; the approved contract does not pin the terminator.
+- **ansis scans flags across `--` and recognizes a narrower grammar** → It
+  accepts `--color`, `--no-color`, and `--color=true|always|false|never`
+  anywhere in argv, so a flag after `--` now counts and the plural
+  `--colors`/`--no-colors` and `--color=<level>` forms the previous scan
+  accepted are no longer special-cased. This was a chalk workaround, not part
+  of the approved contract; document it in the brainstorm's "Decided without
+  you" and replace the chalk-specific regression case.
 - **A library swap can silently change spacing or reset codes** → The forced
   color tests assert complete lines, including the `\u001b[39m` reset before the
   separator space, so a different reset or padding fails the suite.

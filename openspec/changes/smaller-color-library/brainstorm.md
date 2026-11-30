@@ -109,12 +109,15 @@ source, tests, and documentation are updated.
 
 ## Decided without you
 
-- **`--` terminator behavior**: The chalk implementation scanned
-  `process.argv` only before `--` because chalk's flag parser stops there.
-  ansis scans the whole argument list, so a `--no-color` after `--` now
-  disables color. That behavior was a chalk-specific workaround, not part of
-  the approved contract, which pins the signature, layout, colors, and
-  `NO_COLOR`; the regression case is replaced instead of porting the scan.
+- **Color-flag grammar and the `--` terminator**: The chalk implementation
+  scanned `process.argv` only before `--` and recognized the plural
+  `--colors`/`--no-colors` and `--color=<level>` forms. ansis scans the whole
+  argument list and recognizes `--color`, `--no-color`, and
+  `--color=true|always|false|never`, so a flag after `--` now counts and the
+  plural/`=level` forms are no longer special-cased. That behavior was a
+  chalk-specific workaround, not part of the approved contract, which pins the
+  signature, layout, colors, and `NO_COLOR`; the regression case is replaced
+  instead of porting the scan.
 - **No delta spec**: The change preserves every specified behavior, so there is
   no requirement to add or modify. `skip_specs: true` records that this is a
   deliberate implementation-only change, as OpenSpec prescribes for pure

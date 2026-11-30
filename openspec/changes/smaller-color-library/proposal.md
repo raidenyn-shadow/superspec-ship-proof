@@ -24,7 +24,10 @@ layout, and the `NO_COLOR` contract.
   keeps only an explicit level-0 instance when `NO_COLOR` is truthy.
 - Reason: Those workarounds exist only because chalk's vendored detection
   misses `COLORTERM=24bit` and stops its flag scan at `--`.
-- Impact: A color flag after `--` now follows ansis's scan instead of chalk's.
+- Impact: ansis recognizes `--color`, `--no-color`, and
+  `--color=true|always|false|never` anywhere in argv; the plural
+  `--colors`/`--no-colors` and `--color=<level>` forms the previous scan
+  accepted are no longer special-cased. A color flag after `--` now counts.
   The approved contract only pins `NO_COLOR`, the signature, the layout, and
   the colors.
 
