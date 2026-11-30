@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 
-const base = process.env.GITHUB_BASE_REFF || process.env.GITHUB_BASE_REF || "main";
+const base = process.env.GITHUB_BASE_REF || "main";
 const pr = process.env.PR_NUMBER;
 
 if (!pr) {
