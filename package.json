@@ -1,0 +1,11 @@
+{
+  "name": "superspec-ship-proof",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Scratch proof for the Superspec v6 ship flow",
+  "type": "module",
+  "bin": { "tasks": "./bin/tasks.js" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "picocolors": "^1.1.1" },
+  "engines": { "node": ">=24" }
+}
