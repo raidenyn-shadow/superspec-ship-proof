@@ -1,0 +1,11 @@
+{
+  "hook-runtime": {},
+  "verify-gate": {
+    "command": [
+      "npm",
+      "test"
+    ],
+    "base": "origin/main"
+  },
+  "hooked-rules": {}
+}
