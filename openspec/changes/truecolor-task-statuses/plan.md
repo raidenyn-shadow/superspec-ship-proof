@@ -1,5 +1,10 @@
 # Truecolor Task Statuses Implementation Plan
 
+> **Post-review note:** the final review corrected two behaviors: `NO_COLOR` uses
+> picocolors' truthiness (an empty value keeps color) and automatic detection
+> upgrades to truecolor on 24-bit terminals that report `COLORTERM=24bit`. See
+> `design.md` for both; this plan is kept as written.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace picocolors with chalk and render `formatTask()` statuses in the exact 24-bit colors #34d399, #fbbf24, and #9ca3af while preserving the existing line layout and `NO_COLOR` behavior.

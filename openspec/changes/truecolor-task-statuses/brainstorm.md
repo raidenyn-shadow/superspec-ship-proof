@@ -40,12 +40,14 @@ unchanged.
 ## Agreed Approach
 
 Use chalk as the only color library. `src/format.js` creates a chalk instance
-whose level is `0` when `NO_COLOR` is present and otherwise detected by chalk,
+whose level is `0` when `NO_COLOR` is set to a non-empty value and otherwise
+detected by chalk, upgraded to truecolor when Node reports a 24-bit terminal,
 then defines a status-to-formatter map with `chalk.rgb(0x34, 0xd3, 0x99)`,
 `chalk.rgb(0xfb, 0xbf, 0x24)`, and `chalk.rgb(0x9c, 0xa3, 0xaf)` for the three
 cases. The status text is padded to five characters, styled, and followed by the
 unchanged single space and title. Tests exercise the exact escape sequences with
-color forced, and a separate `NO_COLOR` case asserts plain output. `picocolors`
+color forced, a child-process `NO_COLOR` case for plain output plus its empty
+value parity, and a pseudo-TTY case for automatic 24-bit detection. `picocolors`
 is removed from `package.json` and the lockfile.
 
 ## Key Decisions
@@ -62,8 +64,9 @@ is removed from `package.json` and the lockfile.
   environment-driven off switch.
 - **`NO_COLOR`**: chalk 6 does not read `NO_COLOR` (its vendored `supports-color`
   only handles `FORCE_COLOR`). `src/format.js` therefore constructs chalk with
-  `level: 0` when `NO_COLOR` is present, matching the current picocolors
-  behavior; `NO_COLOR` wins over `FORCE_COLOR`.
+  `level: 0` when `NO_COLOR` is set to a non-empty value, matching picocolors
+  1.1.1's truthiness (`NO_COLOR=""` keeps color); `NO_COLOR` wins over
+  `FORCE_COLOR`.
 
 ## Decided without you
 
@@ -72,6 +75,18 @@ is removed from `package.json` and the lockfile.
   `format.js` builds its own chalk instance at level 0 when `NO_COLOR` is
   present. This is an assumption contradicted by the code with an obvious fix
   inside scope.
+- **`COLORTERM=24bit` detection upgrade**: in a pseudo-TTY with
+  `COLORTERM=24bit` and `TERM=xterm-256color`, chalk 6's vendored
+  `supports-color` recognizes only `COLORTERM=truecolor`, so it selected level 2
+  and `done` rendered as the 256-color `\u001b[38;5;79m`. Node's
+  `process.stdout.getColorDepth()` reports 24, so `format.js` upgrades to level
+  3 only when that depth is at least 24 and no `NO_COLOR`, `FORCE_COLOR=3`, or
+  `--color` / `--no-color` override applies. A pseudo-TTY regression test covers
+  the unforced path.
+- **picocolors truthiness correction**: the earlier claim that a
+  property-presence `NO_COLOR` check matched picocolors was wrong; picocolors
+  1.1.1 uses `!!env.NO_COLOR`, so `NO_COLOR=""` keeps color. The check is now
+  `Boolean(process.env.NO_COLOR)`, with an empty-value regression test.
 
 ## Open Questions
 

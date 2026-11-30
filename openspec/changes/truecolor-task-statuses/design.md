@@ -12,7 +12,8 @@ Constraints:
   five characters, one space, title.
 - Do not hand-roll ANSI escape sequences.
 - The project is ESM and requires Node >= 24.
-- `NO_COLOR` must produce plain text, as picocolors does today.
+- `NO_COLOR` must produce plain text when set to a non-empty value, as
+  picocolors does today; an empty value keeps color.
 - CI installs with `npm ci`, so `package.json` and `package-lock.json` must agree.
 
 ## Goals / Non-Goals
@@ -23,15 +24,15 @@ Constraints:
   as #9ca3af.
 - Use a maintained color library that emits truecolor.
 - Prove the exact escape sequences in tests when color is forced.
-- Prove plain output when `NO_COLOR` is set.
+- Prove plain output when `NO_COLOR` is set to a non-empty value.
 - Leave the CLI's arguments, input format, and line layout unchanged.
 
 **Non-Goals:**
 
 - Changing the status list, the JSON input shape, or the CLI interface.
 - Adding configuration for custom colors.
-- Changing how color is detected beyond preserving the existing `NO_COLOR`
-  behavior.
+- Replacing chalk's detection beyond two scoped upgrades: honoring `NO_COLOR`
+  with picocolors' truthiness and recognizing 24-bit terminals.
 
 ## Decisions
 
@@ -60,36 +61,78 @@ single space, exactly as today.
 
 Chalk 6's vendored `supports-color` handles `FORCE_COLOR` but does not read
 `NO_COLOR`. The module constructs its own `Chalk` instance with `level: 0` when
-`NO_COLOR` is present in `process.env`, and lets chalk detect the level
+`NO_COLOR` is set to a non-empty value, and lets chalk detect the level
 otherwise. This preserves picocolors' behavior, including `NO_COLOR` winning
-over `FORCE_COLOR`. The check is a property-presence check, matching picocolors.
+over `FORCE_COLOR`.
+
+Picocolors 1.1.1 tests `!!env.NO_COLOR`, so the check must be a truthiness
+check, not a property-presence check: `NO_COLOR=""` keeps color. An earlier
+draft of this design claimed chalk's presence check matched picocolors; that
+claim was wrong and the implementation now uses `Boolean(process.env.NO_COLOR)`.
+
+### Detect 24-bit terminals automatically
+
+Chalk 6's vendored `supports-color` recognizes `COLORTERM=truecolor` but not
+`COLORTERM=24bit`. On a 24-bit terminal that reports only the latter, chalk
+selects level 2 and the formatters fall back to 256-color approximations, so
+`done` renders as `\u001b[38;5;79m` instead of `\u001b[38;2;52;211;153m`.
+
+Node's `process.stdout.getColorDepth()` reads the real terminal depth, so the
+module upgrades to level 3 when that value is at least 24 and none of the
+explicit overrides apply. It never overrides an explicit choice:
+
+- `NO_COLOR` set to a non-empty value forces level 0.
+- `FORCE_COLOR` is respected because `getColorDepth()` returns the depth implied
+  by a numeric `FORCE_COLOR` (for example `FORCE_COLOR=1` reports 4, so no
+  upgrade happens), and a detected level of 3 short-circuits the condition.
+- `--color` / `--no-color` (and their plural forms) are detected in
+  `process.argv` and suppress the upgrade, because chalk reads those flags when
+  it is constructed.
+
+The upgrade only applies when chalk detected a real color level between 1 and 2,
+so a plain non-TTY pipe still gets no color.
 
 ### Test through environment isolation
 
-Chalk reads the environment when it is imported, so each test file sets its
-environment before dynamically importing `src/format.js`. Node's test runner
-runs test files in separate processes, which keeps the forced-color and
-`NO_COLOR` cases isolated:
+Chalk reads the environment when it is imported, so the tests that control the
+environment either spawn a child process or run the CLI in a pseudo-TTY rather
+than mutating the parent test process. Node's test runner also runs test files
+in separate processes, which keeps the forced-color and `NO_COLOR` cases
+isolated:
 
 - `test/format.test.js` deletes `NO_COLOR`, sets `FORCE_COLOR=3`, imports the
   module, and asserts the exact 24-bit escapes for `done`, `open`, and an
   unknown status.
-- `test/format.nocolor.test.js` sets both `NO_COLOR=1` and `FORCE_COLOR=3`,
-  imports the module, and asserts plain padded text for all three cases,
-  proving `NO_COLOR` wins.
+- `test/format.nocolor.test.js` spawns a child process per case with
+  `NO_COLOR=1` and `FORCE_COLOR=3`, and asserts plain padded text for all three
+  cases, proving `NO_COLOR` wins. It also spawns a child with `NO_COLOR=""` and
+  `FORCE_COLOR=3` and asserts the 24-bit escapes, proving the empty value keeps
+  color.
+- `test/format.detection.test.js` runs the CLI in a util-linux `script`
+  pseudo-TTY with `COLORTERM=24bit`, `TERM=xterm-256color`, and no color
+  overrides, and asserts the 24-bit escape. It skips when `script` is
+  unavailable or the platform is not Linux.
+
+The parent test process stays free of `NO_COLOR` and `FORCE_COLOR`, so Node's
+"both are set" warning never pollutes the test output.
 
 ## Risks / Trade-offs
 
-- **Chalk reads env only at import** → Tests set the environment before the
-  dynamic import and rely on per-file process isolation.
+- **Chalk reads env only at import** → Environment-dependent tests spawn a child
+  process or a pseudo-TTY, and each test file still runs in its own process.
 - **A forced level below 3 downsamples RGB** → The color tests force level 3
   with `FORCE_COLOR=3`, and normal detection still downsamples on terminals that
-  cannot show truecolor.
+  cannot show truecolor. The 24-bit upgrade only applies when the terminal
+  reports at least 24-bit depth and nothing overrides it.
+- **The pty detection test depends on util-linux `script`** → It skips on
+  non-Linux platforms and when `script --version` fails, so other environments
+  stay green; Linux CI exercises the real detection path.
 - **Chalk is larger than picocolors (~56 KB vs a few KB)** → It has zero runtime
   dependencies and runs once per CLI invocation; install size is not a
   meaningful concern here.
 - **`NO_COLOR` is not native to chalk** → The explicit level-0 instance keeps
-  the existing contract and is covered by a dedicated test.
+  the existing contract and is covered by a dedicated test, including the empty
+  value that picocolors treats as unset.
 - **Chalk 6 requires Node >= 22** → The project already requires Node >= 24.
 
 ## Migration Plan

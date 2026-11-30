@@ -8,7 +8,7 @@ import test from "node:test";
 // Each case therefore formats a task in a child process that has both set.
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
-function formatInChild(task) {
+function formatInChild(task, overrides = {}) {
   return execFileSync(
     process.execPath,
     [
@@ -21,7 +21,7 @@ function formatInChild(task) {
     {
       cwd: repoRoot,
       encoding: "utf8",
-      env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "3" },
+      env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "3", ...overrides },
     },
   );
 }
@@ -44,5 +44,15 @@ test("NO_COLOR renders another status without color", () => {
   assert.equal(
     formatInChild({ title: "wait for review", status: "idle" }),
     "idle  wait for review",
+  );
+});
+
+test("an empty NO_COLOR keeps color", () => {
+  assert.equal(
+    formatInChild(
+      { title: "write the proof", status: "done" },
+      { NO_COLOR: "", FORCE_COLOR: "3" },
+    ),
+    "\u001b[38;2;52;211;153mdone \u001b[39m write the proof",
   );
 });
