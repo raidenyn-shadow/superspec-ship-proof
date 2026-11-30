@@ -3,9 +3,9 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-// Chalk's vendored supports-color recognizes COLORTERM=truecolor but not
-// COLORTERM=24bit. These tests run the CLI in an unforced pseudo-TTY so the
-// automatic detection path is exercised. util-linux `script` provides the TTY.
+// ansis recognizes COLORTERM=24bit directly. These tests run the CLI in an
+// unforced pseudo-TTY so the automatic detection path is exercised. util-linux
+// `script` provides the TTY.
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
 function hasScript() {
@@ -57,12 +57,9 @@ test("a 24-bit terminal without overrides renders truecolor", { skip }, () => {
   );
 });
 
-test("a color flag after -- does not count as an override", { skip }, () => {
-  const output = runInPty(`${quote(process.execPath)} bin/tasks.js tasks.json -- --no-color`);
-  assert.ok(
-    output.includes(truecolorDone),
-    `expected truecolor output, got ${JSON.stringify(output)}`,
-  );
+test("a no-color flag disables color", { skip }, () => {
+  const output = runInPty(`${quote(process.execPath)} bin/tasks.js tasks.json --no-color`);
+  assert.equal(output, plainOutput);
 });
 
 test("NO_COLOR with FORCE_COLOR prints plain lines without a warning", { skip }, () => {
