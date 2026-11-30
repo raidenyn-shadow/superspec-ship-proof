@@ -6,6 +6,6 @@
   "type": "module",
   "bin": { "tasks": "./bin/tasks.js" },
   "scripts": { "test": "node --test" },
-  "dependencies": { "picocolors": "^1.1.1" },
+  "dependencies": { "chalk": "^6.0.1" },
   "engines": { "node": ">=24" }
 }
