@@ -1,3 +1,9 @@
+## Purpose
+
+Define how `formatTask()` renders task statuses in the terminal, including the
+exact truecolor palette, the five-character status padding, the single-space
+separator, and environment-driven color detection and suppression.
+
 ## ADDED Requirements
 
 ### Requirement: Truecolor status rendering
