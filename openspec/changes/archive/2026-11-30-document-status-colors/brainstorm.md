@@ -95,6 +95,12 @@ test file changes.
   change inside the approved docs-only scope; adding a placeholder now would
   fail the check, and skipping it would fail CI. The finalize step records the
   addition in the pull request.
+- **Empty `NO_COLOR` keeps color**: the owner asked in review for the README
+  to state this. The section now says a non-empty `NO_COLOR` disables color and
+  an empty value is treated as unset and keeps color, matching
+  `Boolean(process.env.NO_COLOR)` and the existing `an empty NO_COLOR keeps
+  color` test. This is an additive clarification inside the documented
+  `NO_COLOR` contract.
 
 ## Open Questions
 
