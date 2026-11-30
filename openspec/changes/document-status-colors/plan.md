@@ -4,7 +4,7 @@
 
 **Goal:** Add a `## Status colors` section to `README.md` that documents the three 24-bit RGB status colors, `NO_COLOR` suppression, and `COLORTERM` truecolor detection, without changing source or tests.
 
-**Architecture:** One documentation edit at the end of `README.md`. The section is a three-row table followed by two short paragraphs. Verification compares every documented value with `src/format.js`, the existing tests, and the pinned ansis detection map, then runs the project test suite and OpenSpec validation.
+**Architecture:** One documentation edit at the end of `README.md`. The section is a three-row table followed by one short paragraph covering both environment rules. Verification compares every documented value with `src/format.js`, the existing tests, and the pinned ansis detection map, then runs the project test suite and OpenSpec validation.
 
 **Tech Stack:** Markdown, Node >= 24, `node:test`, ansis 4.5.0, OpenSpec superspec schema.
 

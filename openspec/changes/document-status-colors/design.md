@@ -43,7 +43,7 @@ document.
   edit.
 - **Prose for the environment rules.** `NO_COLOR` and `COLORTERM` need a
   condition ("non-empty", "advertises 24-bit"), which reads better as one short
-  paragraph each than as table cells.
+  paragraph covering both than as table cells.
 - **No delta spec, `skip_specs: true`.** The change documents existing
   requirements rather than adding or changing one. The proposal lists no
   capabilities, so the spec phase is deliberately skipped.

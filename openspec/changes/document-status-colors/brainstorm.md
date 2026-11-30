@@ -66,7 +66,7 @@ test file changes.
 - **Placement**: `README.md`, after the existing quick-start code block, as
   `## Status colors`.
 - **Format**: a three-row table of status, hex, and RGB, followed by the
-  `NO_COLOR` and 24-bit paragraphs.
+  one paragraph covering `NO_COLOR` and 24-bit detection.
 - **Scope**: documentation only. `src/format.js`, `test/`, `package.json`, and
   the lockfile are untouched.
 - **Specs**: `skip_specs: true`. The behavior is already specified by
@@ -88,6 +88,13 @@ test file changes.
 - **No `--no-color` mention**: the approved input names only `NO_COLOR` and
   `COLORTERM`. The CLI does support a `--no-color` flag, but documenting it
   would widen the section beyond the approved contract.
+- **CHANGELOG entry deferred to finalize**: CI's `scripts/check-changelog.mjs`
+  requires a `CHANGELOG.md` line ending in `(#<pull request number>)` for every
+  pull request. The number does not exist until finalize creates the draft PR,
+  so the line is added there, after the PR exists. This is a documentation
+  change inside the approved docs-only scope; adding a placeholder now would
+  fail the check, and skipping it would fail CI. The finalize step records the
+  addition in the pull request.
 
 ## Open Questions
 
