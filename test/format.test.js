@@ -34,6 +34,10 @@ for (const [name, task, colored, plain] of cases) {
   test(`${name} status is plain when NO_COLOR is set`, () => {
     assert.equal(render(task, withColor({ NO_COLOR: "1" })), plain);
   });
+
+  test(`${name} status is plain when NO_COLOR overrides forced color`, () => {
+    assert.equal(render(task, withColor({ NO_COLOR: "1", FORCE_COLOR: "3" })), plain);
+  });
 }
 
 test("a status longer than five characters is not truncated", () => {

@@ -19,14 +19,15 @@ wrapped.
 **Color dependency**
 - From: `picocolors` `^1.1.1`.
 - To: Chalk `^6.0.1`, a maintained ESM color library that can emit truecolor and handles
-  `NO_COLOR`/`FORCE_COLOR`.
+  `FORCE_COLOR`/TTY detection; `format.js` handles `NO_COLOR` explicitly because Chalk
+  6.0.1 does not, with `NO_COLOR` winning over `FORCE_COLOR`.
 - Reason: `picocolors` cannot emit 24-bit color; hand-rolled ANSI is not allowed.
 - Impact: one dependency swap; no other runtime behavior changes.
 
 **Tests**
 - From: tests strip ANSI escapes and compare plain text.
-- To: tests force color and assert the exact RGB escape sequences, and set `NO_COLOR` and
-  assert plain text.
+- To: tests force color and assert the exact RGB escape sequences, set `NO_COLOR` and assert
+  plain text, and assert that `NO_COLOR` overrides a forced color level.
 - Reason: the color output is now part of the contract.
 
 ## Capabilities

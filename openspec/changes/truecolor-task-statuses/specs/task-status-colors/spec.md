@@ -43,16 +43,24 @@ sequences MUST wrap only the padded status and MUST NOT alter the visible text.
 ### Requirement: Color environment handling
 
 `formatTask()` SHALL emit 24-bit RGB escape sequences when color output is forced and
-MUST emit no ANSI escape sequences when `NO_COLOR` is set. It MUST use the color library's
-environment detection and MUST NOT change the line layout based on the environment.
+MUST emit no ANSI escape sequences when `NO_COLOR` is set. `NO_COLOR` MUST take precedence
+over `FORCE_COLOR`, so setting both MUST produce no ANSI escapes. When `NO_COLOR` is
+absent, it MUST use the color library's environment detection and MUST NOT change the line
+layout based on the environment.
 
 #### Scenario: Forced color emits the RGB sequence
 
-- **WHEN** the process runs with `FORCE_COLOR=3`
+- **WHEN** the process runs with `FORCE_COLOR=3` and `NO_COLOR` unset
 - **THEN** the formatted line contains the status's `\u001b[38;2;<r>;<g>;<b>m` sequence
 
 #### Scenario: NO_COLOR emits plain text
 
 - **WHEN** the process runs with `NO_COLOR=1`
+- **THEN** the formatted line equals the plain status, padding, space and title with no
+  ANSI escape sequences
+
+#### Scenario: NO_COLOR overrides forced color
+
+- **WHEN** the process runs with both `NO_COLOR=1` and `FORCE_COLOR=3`
 - **THEN** the formatted line equals the plain status, padding, space and title with no
   ANSI escape sequences

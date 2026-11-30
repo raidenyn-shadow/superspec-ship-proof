@@ -27,9 +27,10 @@ test expectations. The repository is ESM (`"type": "module"`) and requires Node 
 ## Decisions
 
 - **Chalk 6.0.1 over `picocolors`.** Chalk is current, maintained, ESM, supports Node
-  >=22, emits truecolor through `chalk.rgb(r, g, b)`, and already handles
-  `NO_COLOR`/`FORCE_COLOR`/TTY detection. Keeping `picocolors` cannot meet the 24-bit
-  requirement, and using `ansi-styles` directly would force us to reimplement environment
+  >=22, emits truecolor through `chalk.rgb(r, g, b)`, and handles `FORCE_COLOR`/TTY/level
+  detection. Chalk 6.0.1 does **not** check `NO_COLOR`, so `format.js` handles that
+  variable explicitly (see below). Keeping `picocolors` cannot meet the 24-bit
+  requirement, and using `ansi-styles` directly would force us to reimplement level
   detection.
 - **A status style table keyed by status.** `done` and `open` map to their RGB styles;
   every other status maps to the `#9ca3af` style. This keeps the fallback explicit and
@@ -37,9 +38,13 @@ test expectations. The repository is ESM (`"type": "module"`) and requires Node 
 - **Style only the padded status.** The existing template
   `${style(status.padEnd(5))} ${title}` is preserved, so the reset sequence lands after the
   padding exactly where it does today.
-- **Environment detection stays in the library.** `format.js` does not read env vars;
-  Chalk decides the color level. Tests set `FORCE_COLOR=3` and `NO_COLOR=1` in child
-  processes so the real detection path runs.
+- **`NO_COLOR` is handled explicitly in `format.js`; Chalk handles everything else.**
+  Chalk 6.0.1 does not check `NO_COLOR`, so `format.js` reads
+  `"NO_COLOR" in process.env` and, when it is set, styles the padded status with an
+  identity function. `NO_COLOR` wins over `FORCE_COLOR`: with both set, output is plain.
+  When `NO_COLOR` is absent, Chalk still decides the color level from
+  `FORCE_COLOR`/TTY/capability detection. Tests set `FORCE_COLOR=3`, `NO_COLOR=1` and
+  both together in child processes so the real paths run.
 - **Child-process tests.** The tests spawn Node with the environment under test and a small
   ESM script importing `formatTask()`. This avoids mutating a shared in-process color level
   and proves the environment behavior the design asks for.
@@ -50,6 +55,8 @@ test expectations. The repository is ESM (`"type": "module"`) and requires Node 
   constraint.
 - [Chalk's color level varies by environment] → Tests force `FORCE_COLOR=3` or `NO_COLOR`
   so they do not depend on a TTY; production output follows the same convention as before.
+- [Chalk 6.0.1 ignores `NO_COLOR`] → `format.js` applies an identity style whenever
+  `NO_COLOR` is present, which also makes `NO_COLOR` beat a forced level.
 - [Dependency swap changes the escape reset sequence] → Tests assert the full exact line,
   including the reset, so any drift is caught.
 - [A status longer than five characters is not truncated] → Existing behavior is preserved;

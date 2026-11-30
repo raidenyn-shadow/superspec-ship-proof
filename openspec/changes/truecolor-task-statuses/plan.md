@@ -4,7 +4,7 @@
 
 **Goal:** Replace `picocolors` with Chalk and render task statuses in 24-bit RGB while keeping `formatTask()`'s signature and line layout unchanged.
 
-**Architecture:** `src/format.js` keeps a status-to-style table, but each entry becomes a `chalk.rgb()` style. The status is still padded to five characters before styling, then a space and the title follow. Tests spawn Node child processes with `FORCE_COLOR=3` or `NO_COLOR=1` so Chalk's real environment detection is exercised.
+**Architecture:** `src/format.js` keeps a status-to-style table, but each entry becomes a `chalk.rgb()` style. The status is still padded to five characters before styling, then a space and the title follow. `format.js` checks `NO_COLOR` explicitly and falls back to an identity style, because Chalk 6.0.1 does not; when `NO_COLOR` is absent, Chalk decides the color level. Tests spawn Node child processes with `FORCE_COLOR=3`, `NO_COLOR=1`, and both together so the real environment behavior is exercised and the precedence is proven.
 
 **Tech Stack:** Node >=24, ESM, `node:test`, `node:assert/strict`, Chalk 6.
 
@@ -16,13 +16,14 @@
 - Palette: `done` `#34d399` (52, 211, 153), `open` `#fbbf24` (251, 191, 36), any other status `#9ca3af` (156, 163, 175).
 - Keep the `formatTask({ title, status })` signature and the `${status.padEnd(5)} ${title}` layout.
 - Do not hand-roll ANSI escape sequences; use Chalk.
-- Tests must assert the exact RGB escapes when color is forced and plain text when `NO_COLOR` is set.
+- `NO_COLOR` takes precedence over `FORCE_COLOR`; `format.js` must handle `NO_COLOR` explicitly because Chalk 6.0.1 does not.
+- Tests must assert the exact RGB escapes when color is forced, plain text when `NO_COLOR` is set, and plain text when both are set.
 - Use Conventional Commits for every commit.
 
 ## Review Focus
 
 1. **Unknown status** — anything that is not `done` or `open` must get `#9ca3af`, not Chalk's default dim or a 16-color fallback.
-2. **`NO_COLOR` set** — the output must contain no ANSI escapes at all, including the reset sequence.
+2. **`NO_COLOR` set** — the output must contain no ANSI escapes at all, including the reset sequence, even when `FORCE_COLOR` is also set.
 3. **Status longer than five characters** — it must not be truncated, and it still gets the fallback color.
 4. **Reset placement** — padding spaces must stay inside the color span and the reset must come before the separator space, or the visible line changes.
 5. **Forced color without a TTY** — `FORCE_COLOR=3` must produce truecolor even when stdout is a pipe, which is exactly how the tests run.
@@ -244,5 +245,61 @@ Expected: only `package.json` and `package-lock.json` are modified.
 git add package.json package-lock.json
 git commit -m "build: remove picocolors"
 ```
+
+---
+
+## Task 4: Honor `NO_COLOR` over forced color (final-review fix)
+
+**Files:**
+- Modify: `src/format.js`
+- Modify: `test/format.test.js`
+- Modify: `openspec/changes/truecolor-task-statuses/specs/task-status-colors/spec.md`
+- Modify: `openspec/changes/truecolor-task-statuses/design.md`
+- Modify: `openspec/changes/truecolor-task-statuses/brainstorm.md`
+- Modify: `openspec/changes/truecolor-task-statuses/plan.md`
+- Modify: `openspec/changes/truecolor-task-statuses/tasks.md`
+
+**Interfaces:**
+- Consumes: `formatTask({ title, status })` from Task 2.
+- Produces: the same signature and layout, with status styling disabled whenever `NO_COLOR` is present.
+
+- [ ] **Step 1: Reproduce the bug in a pseudo-TTY**
+
+```bash
+script -qec 'NO_COLOR=1 FORCE_COLOR=3 node bin/tasks.js' /dev/null | cat -v
+```
+
+Expected (before the fix): RGB escapes despite `NO_COLOR=1`, because Chalk 6.0.1 ignores it.
+
+- [ ] **Step 2: Add the failing precedence tests**
+
+In `test/format.test.js`, assert inside the status loop that
+`withColor({ NO_COLOR: "1", FORCE_COLOR: "3" })` yields the plain line.
+
+- [ ] **Step 3: Implement explicit `NO_COLOR` handling**
+
+```js
+import process from "node:process";
+
+const NO_COLOR = "NO_COLOR" in process.env;
+const IDENTITY_STYLE = (text) => text;
+
+const style = NO_COLOR ? IDENTITY_STYLE : (STATUS_STYLE.get(status) ?? FALLBACK_STYLE);
+```
+
+- [ ] **Step 4: Verify and update artifacts**
+
+Run `npm test` and the pty command from Step 1; the output must be plain with no escapes.
+Update the spec, design, brainstorm, plan and tasks to record the explicit handling and
+that `NO_COLOR` wins over `FORCE_COLOR`.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/format.js test/format.test.js openspec/changes/truecolor-task-statuses
+git commit -m "fix: honor NO_COLOR over forced color"
+```
+
+---
 
 After the last task, write `apply.md` and run verify as the `apply:` block of `openspec/schemas/superspec/schema.yaml` says.

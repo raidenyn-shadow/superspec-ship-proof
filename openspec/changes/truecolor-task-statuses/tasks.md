@@ -27,4 +27,10 @@
   layout is unchanged.
 - [x] 4.2 Commit the implementation with Conventional Commits and a clean worktree.
 
+## 5. Final-review fix
+
+- [x] 5.1 Make `NO_COLOR` disable status styling explicitly in `src/format.js`, with
+  `NO_COLOR` taking precedence over `FORCE_COLOR`, add regression tests that prove the
+  precedence, and update the spec, design, brainstorm and plan accordingly.
+
 After the last task: write the receipt and verify as the `apply:` block of `openspec/schemas/superspec/schema.yaml` says.
