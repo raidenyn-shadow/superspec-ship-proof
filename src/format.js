@@ -1,6 +1,8 @@
 import { Chalk } from "chalk";
 
-const chalk = new Chalk();
+const chalk = new Chalk({
+  level: "NO_COLOR" in process.env ? 0 : undefined,
+});
 
 const STATUS_STYLE = {
   done: chalk.rgb(0x34, 0xd3, 0x99),
